@@ -221,3 +221,29 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Python environments
+.venv/
+venv/
+
+# Frontend dependencies and builds
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+
+# Local application data
+uploads/
+*.log
+
+# Editors and operating systems
+.vscode/
+.idea/
+.kateproject.local
+.DS_Store
