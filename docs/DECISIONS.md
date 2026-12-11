@@ -164,3 +164,26 @@ New decisions shall include:
 Breaking changes require approval from affected developers. Superseded decisions shall remain documented for historical reference.
 
 Related implementation, documentation, and tests must be updated consistently.
+
+## Developer A implementation baseline
+
+### DEC-011 — Runtime and deployment
+
+**Date** December 11, 2026
+**Status** Approved for Developer A implementation by the task brief. Developer B and C review pending for shared configuration.
+
+Python 3.12 and PostgreSQL 17 are the implementation targets. The task brief takes precedence over the proposed Python 3.13 entry in DEC-006. Compose runs one API instance with startup migrations. Integration tests use a separate PostgreSQL configuration. The Cloud task uses `feature/backend-core` for commits. The README and Developer Contract differ on their proposed PR target, which remains subject to team resolution.
+
+### DEC-012 — Backend interfaces
+
+**Date** December 11, 2026
+**Status** Proposed for Developers B and C.
+
+The task brief defines JWT Bearer auth, lowercased email identity, resource ownership, error envelopes, CORS and synchronous adapters. The baseline is in [API.md](API.md) and [AI_CONTRACT.md](AI_CONTRACT.md). Explicit 503 responses let frontend integration proceed before provider adapters are available.
+
+### DEC-013 — Study integrity and concurrency
+
+**Date** December 11, 2026
+**Status** Developer A implementation decision. Developer B review pending for the adapter timeout contract.
+
+A PostgreSQL advisory lock per lecture guards provider work across processes. Each active generation occupies one dedicated connection and one bounded worker, with no open transaction during the provider call. Composite foreign keys constrain attempt answers to their quiz lecture. This adds `lecture_id` to attempt answers and preserves ownership through the parent tables.

@@ -247,3 +247,6 @@ uploads/
 .idea/
 .kateproject.local
 .DS_Store
+
+# Kate editor swap files
+*.kate-swp
