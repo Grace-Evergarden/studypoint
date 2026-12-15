@@ -3,8 +3,11 @@ from collections import deque
 from datetime import datetime, timedelta, timezone
 from threading import Lock
 
+from app.services.monitoring.telegram_notifier import send_telegram_message
+
 
 WINDOW_MINUTES = 5
+ALERT_COOLDOWN_MINUTES = 5
 
 AI_ERROR_THRESHOLD = 0.10
 AI_LATENCY_THRESHOLD = 10.0
@@ -13,11 +16,12 @@ LOGIN_FAILURE_THRESHOLD = 10
 
 
 class MonitoringService:
-    """Tracks backend events within a rolling time window."""
+    """Tracks backend events and sends monitoring alerts."""
 
     def __init__(self):
         self.events = deque()
         self.lock = Lock()
+        self.last_alert_sent = {}
 
     def record_event(
         self,
@@ -74,7 +78,6 @@ class MonitoringService:
             "failed_logins": [],
         }
 
-        # AI error rate and average latency
         ai_events = self.get_events("ai_generation")
 
         if ai_events:
@@ -82,7 +85,6 @@ class MonitoringService:
                 1 for event in ai_events if not event["success"]
             )
 
-            # Strictly greater than 10%
             alerts["ai_error_rate"] = (
                 failed_ai * 100
                 > AI_ERROR_THRESHOLD * 100 * len(ai_events)
@@ -96,7 +98,6 @@ class MonitoringService:
                 average_latency > AI_LATENCY_THRESHOLD
             )
 
-        # PDF upload failures
         pdf_events = self.get_events("pdf_upload")
 
         failed_uploads = sum(
@@ -107,15 +108,12 @@ class MonitoringService:
             failed_uploads >= PDF_FAILURE_THRESHOLD
         )
 
-        # Failed logins grouped by account
         login_events = self.get_events("login")
-
         failed_accounts = {}
 
         for event in login_events:
             if not event["success"] and event["account_id"] is not None:
                 account_id = event["account_id"]
-
                 failed_accounts[account_id] = (
                     failed_accounts.get(account_id, 0) + 1
                 )
@@ -127,6 +125,70 @@ class MonitoringService:
         ]
 
         return alerts
+
+    def send_alert_notifications(self):
+        """Send Telegram alerts while respecting cooldown periods."""
+
+        alerts = self.check_alerts()
+
+        active_alerts = {}
+
+        if alerts["ai_error_rate"]:
+            active_alerts["ai_error_rate"] = (
+                "AI error rate exceeded 10%."
+            )
+
+        if alerts["ai_high_latency"]:
+            active_alerts["ai_high_latency"] = (
+                "Average AI response time exceeded 10 seconds."
+            )
+
+        if alerts["pdf_upload_failures"]:
+            active_alerts["pdf_upload_failures"] = (
+                "At least 5 PDF uploads failed within 5 minutes."
+            )
+
+        if alerts["failed_logins"]:
+            active_alerts["failed_logins"] = (
+                "Repeated failed login attempts detected."
+            )
+
+        now = datetime.now(timezone.utc)
+        cooldown = timedelta(minutes=ALERT_COOLDOWN_MINUTES)
+
+        with self.lock:
+            eligible_alerts = {
+                alert_type: message
+                for alert_type, message in active_alerts.items()
+                if (
+                    alert_type not in self.last_alert_sent
+                    or now - self.last_alert_sent[alert_type] >= cooldown
+                )
+            }
+
+            if not eligible_alerts:
+                return False
+
+            # Reserve notification times to prevent duplicate sends.
+            for alert_type in eligible_alerts:
+                self.last_alert_sent[alert_type] = now
+
+        message = (
+            "StudyPoint Monitoring Alert\n\n"
+            + "\n".join(eligible_alerts.values())
+        )
+
+        try:
+            return send_telegram_message(message)
+
+        except Exception:
+            # Allow another attempt if Telegram delivery fails.
+            with self.lock:
+                for alert_type in eligible_alerts:
+                    if self.last_alert_sent.get(alert_type) == now:
+                        del self.last_alert_sent[alert_type]
+
+            raise
 
 
 monitoring_service = MonitoringService()
