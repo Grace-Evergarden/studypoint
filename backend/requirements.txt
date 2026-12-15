@@ -2,4 +2,5 @@ pypdf==7.3.1
 pytest==9.2.0
 reportlab==5.1.0
 openai==3.69.1
-python-dotenv==1.2.4certifi==2026.11.20
+python-dotenv==1.2.4
+certifi==2026.11.20
