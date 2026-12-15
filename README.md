@@ -64,6 +64,19 @@ Compose connects to PostgreSQL through `db`, waits for its health check and appl
 
 For the full application, Developer C can add a frontend service and configure its API base URL and allowed browser origin. Developer B can add an independent watcher service that polls `http://backend:8000/api/v1/health` within the Compose network. The PDF and AI adapters currently return 503 until Developer B supplies implementations. OpenAI and Telegram variables in `.env.example` are integration placeholders. See the [adapter contract](docs/AI_CONTRACT.md).
 
+### Frontend
+
+Requires Node.js 20 or newer. With the backend running on port 8000:
+
+```bash
+cd frontend
+npm install
+cp .env.example .env
+npm run dev
+```
+
+Open [http://localhost:5173](http://localhost:5173). To try the UI without a backend, run `npm run dev:mock` and sign in with `student@example.com` / `password123`. Frontend tests run with `npm test` and `npm run test:e2e`. See the [frontend README](frontend/README.md) and the [demo script](docs/DEMO.md).
+
 ### Automated tests
 
 Run the dedicated PostgreSQL service from the repository root. Use a test-only password, preferably generated as hex so it can be used directly in a URL.

@@ -187,3 +187,16 @@ The task brief defines JWT Bearer auth, lowercased email identity, resource owne
 **Status** Developer A implementation decision. Developer B review pending for the adapter timeout contract.
 
 A PostgreSQL advisory lock per lecture guards provider work across processes. Each active generation occupies one dedicated connection and one bounded worker, with no open transaction during the provider call. Composite foreign keys constrain attempt answers to their quiz lecture. This adds `lecture_id` to attempt answers and preserves ownership through the parent tables.
+
+## Developer C frontend baseline
+
+### DEC-014 — Frontend configuration
+
+**Date** December 14, 2026
+**Status** Proposed for Developers A and B.
+
+- React 19, Vite, Tailwind CSS 4 and React Router, written in plain JavaScript (JSX). Node.js 20 or newer.
+- The development server runs on port 5173, which matches the backend's default `CORS_ALLOWED_ORIGINS`.
+- `VITE_API_BASE_URL` sets the backend URL (default `http://localhost:8000/api/v1`). `VITE_USE_MOCKS=true` or `npm run dev:mock` runs the UI on in-browser fixtures.
+- The JWT is kept in memory only, as proposed in `API.md`. A reload or a 401 response returns the student to the login page.
+- Tests: Vitest + Testing Library for components, Playwright for end-to-end tests (mock mode by default, optional real-backend suite).
