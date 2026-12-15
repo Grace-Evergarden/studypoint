@@ -1,3 +1,4 @@
+
 from app.services.monitoring.monitor import MonitoringService
 
 
@@ -47,3 +48,68 @@ def test_get_all_events():
     events = monitor.get_events()
 
     assert len(events) == 2
+
+
+def test_ai_error_rate_alert():
+    monitor = MonitoringService()
+
+    for _ in range(9):
+        monitor.record_event("ai_generation", success=True)
+
+    monitor.record_event("ai_generation", success=False)
+
+    alerts = monitor.check_alerts()
+
+    # Exactly 10% should not trigger the alert.
+    assert alerts["ai_error_rate"] is False
+
+
+def test_ai_error_rate_exceeds_threshold():
+    monitor = MonitoringService()
+
+    for _ in range(8):
+        monitor.record_event("ai_generation", success=True)
+
+    for _ in range(3):
+        monitor.record_event("ai_generation", success=False)
+
+    alerts = monitor.check_alerts()
+
+    assert alerts["ai_error_rate"] is True
+
+
+def test_ai_high_latency_alert():
+    monitor = MonitoringService()
+
+    monitor.record_event("ai_generation", duration=12.0)
+    monitor.record_event("ai_generation", duration=14.0)
+
+    alerts = monitor.check_alerts()
+
+    assert alerts["ai_high_latency"] is True
+
+
+def test_pdf_failure_alert():
+    monitor = MonitoringService()
+
+    for _ in range(5):
+        monitor.record_event("pdf_upload", success=False)
+
+    alerts = monitor.check_alerts()
+
+    assert alerts["pdf_upload_failures"] is True
+
+
+def test_failed_login_alert_for_same_account():
+    monitor = MonitoringService()
+
+    for _ in range(10):
+        monitor.record_event(
+            "login",
+            success=False,
+            account_id=123
+        )
+
+    alerts = monitor.check_alerts()
+
+    assert 123 in alerts["failed_logins"]
