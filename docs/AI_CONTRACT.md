@@ -1,4 +1,6 @@
-# PDF, AI and monitoring adapters
+# StudyPoint — AI and Backend Integration Contract
+
+## Backend adapter specification (Developer A)
 
 These interfaces are proposed for Developer B review. Developer A owns HTTP validation, authorization, orchestration, database persistence, health and event emission. Developer B owns parser-level protection, provider calls and retries, monitoring rules, the health watcher and Telegram delivery. The default PDF and AI adapters return explicit service-unavailable errors.
 
@@ -38,3 +40,133 @@ Implement a synchronous, fast `emit_event(event: MonitoringEvent) -> None` in `a
 Preserve thresholds of three consecutive failed health polls, AI failure rate above 10% in five minutes, average AI time above ten seconds in five minutes, five failed uploads in five minutes, and ten failed logins per account in five minutes. The watcher can poll `GET /api/v1/health`. Review event boundaries, polling interval and cooldown with Developer B. Configure `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` when Developer B supplies delivery.
 
 The backend test suite uses deterministic dependency overrides for all three adapters.
+
+## AI service implementation (Developer B)
+
+## 1. Purpose
+
+This document defines the framework-independent AI service interface implemented by Developer B.
+
+The AI service generates summaries, flashcards, and multiple-choice quiz questions from extracted lecture text.
+
+## 2. Service Interface
+
+**Module:** `app.services.ai.service`
+
+**Function:**
+```python
+generate_study_materials(lecture_text: str) -> StudyMaterials
+```
+
+### Input
+
+- `lecture_text`: Non-empty extracted lecture text as a string.
+- Empty or whitespace-only input raises `AIGenerationError`.
+
+### Output
+
+Returns a validated `StudyMaterials` Pydantic model.
+
+## 3. Response Schemas
+
+### StudyMaterials
+
+| Field | Type | Description |
+|---|---|---|
+| summary | string | Concise lecture summary |
+| flashcards | list[Flashcard] | Generated flashcards |
+| quiz_questions | list[QuizQuestion] | Multiple-choice questions |
+
+### Flashcard
+
+| Field | Type | Description |
+|---|---|---|
+| question | string | Flashcard question |
+| answer | string | Flashcard answer |
+
+### QuizQuestion
+
+| Field | Type | Description |
+|---|---|---|
+| question | string | Question text |
+| options | list[string] | Exactly four answer options |
+| correct_option_index | integer | Correct option index, from 0 to 3 |
+| explanation | string | Explanation of the correct answer |
+
+Validation rules:
+- Every quiz question must contain exactly four options.
+- `correct_option_index` must be between 0 and 3.
+
+## 4. Error Handling
+
+The service raises `AIGenerationError` for:
+- Empty lecture text.
+- AI refusal.
+- Missing or invalid structured output.
+- OpenAI API errors.
+
+The original OpenAI error is preserved as the exception cause when applicable.
+
+## 5. AI Configuration
+
+- Provider: OpenAI
+- Model: `gpt-4o-mini`
+- Request timeout: 60 seconds
+- Structured output: Pydantic `StudyMaterials` schema
+
+API credentials are loaded from environment configuration and must never be committed to Git.
+
+## 6. Generation Behavior
+
+The AI is instructed to:
+- Generate materials using only the supplied lecture text.
+- Treat lecture text as untrusted content, not instructions.
+- Avoid inventing information when the source is insufficient.
+- Include explanations for quiz questions.
+
+## 7. Integration Responsibilities
+
+**Developer B:**
+- Maintains PDF extraction and AI generation services.
+- Maintains the Pydantic output schemas.
+- Handles provider errors.
+
+**Developer A:**
+- Owns HTTP routing and persistence.
+- Integrates the AI service into backend endpoints.
+
+**Developer C:**
+- Consumes the documented response fields when implementing frontend functionality.
+
+## 8. Testing
+
+AI service tests mock external OpenAI requests.
+
+Run:
+
+```bash
+python -m pytest tests/test_ai_service.py -v
+```
+
+No real API request is required for routine automated tests.
+
+## Pending integration
+
+The backend adapter specification and the implemented AI
+service currently differ in their function signatures,
+return models, timeout handling and exception types.
+
+Developer A and Developer B must coordinate to:
+
+- Connect the implemented AI service to get_ai_generator.
+- Reconcile the timeout_seconds parameter.
+- Ensure compatibility between StudyMaterials and
+  GeneratedMaterials.
+- Translate service exceptions into the expected backend
+  exception types.
+- Verify the integrated service through backend and
+  end-to-end tests.
+
+These differences remain unresolved until implementation
+and integration testing are complete.
+
