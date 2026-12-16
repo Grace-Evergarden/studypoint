@@ -1,8 +1,11 @@
 import logging
 from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Literal
+
+from .monitor import monitoring_service
 
 logger = logging.getLogger("studypoint.monitoring")
 
@@ -20,8 +23,25 @@ class MonitoringEvent:
 EventSink = Callable[[MonitoringEvent], None]
 
 
+_notifications = ThreadPoolExecutor(max_workers=1, thread_name_prefix="telegram")
+
+
+def _send_alerts() -> None:
+    try:
+        monitoring_service.send_alert_notifications()
+    except Exception:
+        logger.warning("Monitoring notification failed")
+
+
 def emit_event(event: MonitoringEvent) -> None:
-    logger.info("Backend event %s", asdict(event))
+    logger.info("Backend event %s success=%s", event.event_type, event.success)
+    monitoring_service.record_event(
+        "login" if event.event_type == "login_failure" else event.event_type,
+        success=event.success,
+        duration=(event.duration_ms or 0.0) / 1000,
+        account_id=event.account_key,
+    )
+    _notifications.submit(_send_alerts)
 
 
 def get_event_sink() -> EventSink:
