@@ -1,0 +1,16 @@
+services:
+  test-db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: studypoint_test
+      POSTGRES_DB: studypoint_test
+      POSTGRES_PASSWORD: ${TEST_POSTGRES_PASSWORD:?Set TEST_POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:${TEST_POSTGRES_PORT:-55432}:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "studypoint_test", "-d", "studypoint_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
