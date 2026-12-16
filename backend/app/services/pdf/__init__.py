@@ -2,6 +2,11 @@ from collections.abc import Callable
 
 from app.exceptions import APIError
 
+from app.services.pdf.processor import (
+    PDFProcessingError,
+    extract_text as process_pdf,
+)
+
 PDFExtractor = Callable[[bytes], str]
 
 
@@ -18,7 +23,10 @@ class PDFUnavailable(Exception):
 
 
 def extract_text(pdf_bytes: bytes) -> str:
-    raise PDFUnavailable
+    try:
+        return process_pdf(pdf_bytes)
+    except PDFProcessingError:
+        raise InvalidPDF from None
 
 
 def get_pdf_extractor() -> PDFExtractor:
