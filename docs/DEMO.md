@@ -5,7 +5,7 @@ Approximate length: 6–8 minutes. Screenshots of every step are in [`screenshot
 ## Before the demo
 
 1. Start PostgreSQL and the backend (root [README](../README.md)) and check `GET /api/v1/health` returns `healthy`.
-2. Confirm Developer B's AI adapter and Telegram settings are configured in `.env`.
+2. Set the root `.env` OpenAI and Telegram credentials (see the README). Confirm the independent watcher is running with `docker compose ps`.
 3. Start the frontend: `cd frontend && npm run dev`, open <http://localhost:5173>.
 4. Have a short lecture PDF with selectable text ready (`frontend/tests/e2e/fixtures/sample-lecture.pdf` works).
 5. Backup plan if the backend or AI is unavailable: `npm run dev:mock` (say clearly that it uses mock data).
@@ -24,7 +24,7 @@ Approximate length: 6–8 minutes. Screenshots of every step are in [`screenshot
 | 8 | Sign out and back in, reopen the lecture | Learning state was saved by the backend | FR-06 |
 | 9 | Quiz tab: answer all questions, submit | Server-calculated score, correct answers and explanations, retake | FR-05, FR-06 |
 | 10 | Resize the browser to phone width | Responsive layout | UI quality |
-| 11 | (Developer B) Stop the backend | Telegram "backend unavailable" alert from the watcher | Monitoring |
+| 11 | (Developer B) Run `docker compose stop backend`, then restore it with `docker compose start backend` after the alert | Telegram "backend unavailable" alert from the watcher | Monitoring |
 
 ## Talking points for the frontend
 

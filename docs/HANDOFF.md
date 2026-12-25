@@ -115,3 +115,52 @@ PDF processing, AI generation, monitoring, and Telegram notifications.
 ### Developer B Status
 
 Core PDF, AI, monitoring, and Telegram components are implemented and tested. Backend integration and outstanding team decisions remain pending.
+
+## Final integration and release preparation — December 25, 2026
+
+**Release candidate:** `fix/integration` (demonstrated code at `b6d8f52`).
+
+**Status:** Ready for release review; fresh local Compose/real-backend verification
+and confirmation of automatic Telegram outage delivery remain outstanding.
+
+### Integration
+
+- Connected the pypdf processor and OpenAI generation service to the backend adapter
+  interfaces, including output validation and error translation.
+- Connected backend events to monitoring, with asynchronous Telegram delivery.
+- Added the independent watcher to Compose; it polls the backend within the Compose network.
+- The team reported a successful presentation/demo and confirmed generation used the real,
+  paid OpenAI API. Telegram notifications were believed to have worked, and the Developer B
+  handoff documents a real Telegram test notification; automatic outage alert delivery
+  during the demo was not independently confirmed.
+- Release preparation reconciled the conflicting pytest pins, moved test-only packages
+  out of runtime requirements, updated setup and integration documentation, and removed a tracked editor swap file.
+  It does not change application routes, data model, frontend or provider functionality.
+
+### Fresh release verification
+
+- Python 3.12: clean virtual environment installed `backend/requirements-dev.txt`;
+  `python -m pip check` reported no broken requirements.
+- Backend `python -m pytest -q`: **49 passed, 11 skipped**, one Starlette/AnyIO
+  deprecation warning. The PostgreSQL-dependent tests were skipped because this environment
+  has no PostgreSQL service or Docker/Podman. External requests were mocked.
+- Node.js 24.24: `npm ci`, `npm run lint`, `npm test` (**28 passed**) and
+  `npm run build` succeeded.
+- Playwright: six real-backend tests skipped by default; the 19 browser tests could not
+  launch because the system Chromium executable was unavailable. The browser download
+  was blocked with HTTP 403. No browser assertions were reached.
+- Historical developer tests and the live presentation remain separate evidence; no new
+  live OpenAI call, Telegram delivery, fresh Compose build or database restart test was performed.
+- Repository review: no obvious OpenAI, Telegram, GitHub or private-key patterns were
+  detected in available text patches of 31 commits; only example environment files
+  appeared in the inspected changed paths. Binary history (including a deleted ZIP)
+  was not inspected, and this is not a comprehensive secret audit.
+
+### Release review checklist
+
+- Review the release PR and confirm the final team contribution credits.
+- In an authorized local environment, repeat the PostgreSQL-backed tests and full Compose
+  startup/persistence check; verify the live AI workflow and independent automatic
+  Telegram outage alert using the root README.
+- Keep the mandatory MVP scope and documented interfaces unchanged; defer optional
+  features. Merge the reviewed release into `main` and smoke-test it.

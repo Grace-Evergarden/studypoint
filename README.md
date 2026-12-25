@@ -1,42 +1,107 @@
 # StudyPoint
 
-StudyPoint is an AI-powered study assistant that transforms lecture PDFs into summaries, flashcards and practice quizzes.
+StudyPoint is an AI-powered study assistant that turns lecture PDFs into summaries,
+flashcards and practice quizzes. Students can organize lectures by course, track
+flashcard learning states, and review server-scored quiz results and explanations.
 
-Developed by Group 9 for CSCI 3509: Introduction to Software Engineering at ADA University.
+Developed by **Group 9** for CSCI 3509: Introduction to Software Engineering at ADA University.
 
-## Technology Stack
+![StudyPoint quiz results](docs/screenshots/10-quiz-results.png)
 
-- Frontend: React + Tailwind CSS
-- Backend: Python + FastAPI
-- Database: PostgreSQL
-- AI: OpenAI API
-- Monitoring: Python logging, health checks and Telegram Bot API
+## Team
 
-## Repository Structure
+| Developer | Contributions |
+| --- | --- |
+| Elyar Nuraliyev (A) | FastAPI backend, PostgreSQL schema and migrations, authentication, REST API, integration and release preparation |
+| Kamran Gulmammedov (B) | PDF processing, OpenAI generation, monitoring rules, Telegram alerts and independent health watcher |
+| Ziyaddin Musayev (C) | React/Tailwind frontend, API client, responsive study workflow, UI tests and demo documentation |
 
-- `backend/` — REST API, database, AI services and monitoring.
-- `frontend/` — Web application and user interface.
-- `docs/` — Technical documentation and development handoffs.
+## Architecture and scope
 
-## Development
+- React + Tailwind CSS frontend communicates with a FastAPI REST API.
+- PostgreSQL 17 stores users, courses, lectures, generated materials and study progress.
+- The backend extracts PDF text with pypdf and calls OpenAI to generate validated study materials; credentials never belong in frontend configuration.
+- Backend events are monitored for repeated login and PDF failures, AI errors and latency. A separate watcher polls backend health and sends outage alerts through the Telegram Bot API.
 
-All contributors must follow the [Developer Contract](DEVELOPER_CONTRACT.md).
+The MVP implements FR-01 through FR-06 and monitoring. AI chat, advanced analytics,
+administration and light/dark mode are outside this release. The team demonstrated the
+integrated application with real OpenAI generation. See [verification and handoffs](docs/HANDOFF.md)
+for the distinction between live demonstration and automated tests.
 
-Development takes place on feature branches, with reviewed pull requests targeting the `main` branch.
+## Quick start
 
-## Project Status
+Requirements: Docker with Compose v2, Node.js **24.15 or later in the 24.x line**, and npm.
+Python 3.12 is needed for host-based backend development and tests. The secret-generation examples below also use Python (any modern Python 3 works).
 
-Under active development.
+### 1. Configure the backend
 
-## Backend setup
+From the repository root:
 
-Use Python 3.12 and Docker with Compose v2. The database image is PostgreSQL 17. A compatible Podman Compose provider can use the same files where it supports the Compose health dependencies.
+```bash
+cp .env.example .env
+python -c 'import secrets; print(secrets.token_hex(32))'
+python -c 'import secrets; print(secrets.token_hex(32))'
+```
 
-Copy `.env.example` to `.env`. Generate two independent values with `python -c 'import secrets; print(secrets.token_hex(32))'` and use them for `POSTGRES_PASSWORD` and `JWT_SECRET_KEY`. For the host-based API, set `DATABASE_URL` to `postgresql+psycopg://studypoint:<password>@localhost:5432/studypoint`, replacing the placeholder with the URL-encoded password and matching any custom database name, user or port. Keep `.env` private.
+Use two different generated values for `POSTGRES_PASSWORD` and `JWT_SECRET_KEY`.
+Configure the following entries in the root `.env`:
 
-### Host-based development
+| Variable | Purpose |
+| --- | --- |
+| `POSTGRES_PASSWORD` | Required PostgreSQL password |
+| `JWT_SECRET_KEY` | Required signing secret (at least 32 bytes) |
+| `OPENAI_API_KEY` | Required for real AI generation; use your own API key and billing |
+| `OPENAI_MODEL` | Optional; defaults to `gpt-4o-mini` |
+| `TELEGRAM_BOT_TOKEN` | Required for live Telegram alerts |
+| `TELEGRAM_CHAT_ID` | Destination chat/channel where the bot can post |
+| `HEALTH_URL` | Compose watcher target; defaults to `http://backend:8000/api/v1/health` |
+| `DATABASE_URL` | Only required for host-mode API and migrations; Compose constructs its own |
+| `BACKEND_PORT`, `POSTGRES_PORT` | Optional host ports (8000 and 5432 by default) |
 
-Start the database from the repository root, then install dependencies, migrate and start the API.
+See `.env.example` for further configuration including CORS, upload and AI timeout
+limits. Do not commit `.env` or share real credentials. Without an OpenAI key,
+study generation returns a service-unavailable error; without Telegram credentials,
+live alerts cannot be delivered.
+
+### 2. Start the database, backend and independent watcher
+
+```bash
+docker compose up --build -d
+docker compose ps
+docker compose logs backend watcher
+curl -fsS http://localhost:8000/api/v1/health
+```
+
+Compose waits for PostgreSQL health and applies Alembic migrations before starting
+the API. The watcher is a separate container and can detect backend outages.
+The API and database ports bind to loopback. Swagger UI is available at
+[http://localhost:8000/docs](http://localhost:8000/docs).
+
+### 3. Start the frontend (separate terminal)
+
+```bash
+cd frontend
+npm ci
+cp .env.example .env
+npm run dev
+```
+
+Open [http://localhost:5173](http://localhost:5173), register, create a course,
+upload a text-based PDF, and generate study materials. If the backend port changes,
+adjust `VITE_API_BASE_URL` in `frontend/.env`. The frontend is run separately from Compose.
+
+For a UI-only demonstration, `npm run dev:mock` uses local fixtures with
+`student@example.com` / `password123`. It is not a live AI or backend test.
+
+To stop the backend services, run `docker compose down` from the root. The named
+PostgreSQL volume preserves data across restarts; `docker compose down -v` **deletes**
+that volume and all stored data.
+
+## Host-based backend development
+
+Use the same root `.env` with `DATABASE_URL` set to
+`postgresql+psycopg://studypoint:<password>@localhost:5432/studypoint`
+(substitute the URL-encoded password and match any custom user, database or port).
 
 ```bash
 docker compose up -d --wait db
@@ -48,47 +113,61 @@ python -m alembic upgrade head
 python -m uvicorn app.main:create_app --factory --reload
 ```
 
-Swagger UI is at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) and the database health route is `/api/v1/health`. On Cloud hosts with port 8000 reserved, pass an available port with `--port`.
+For a host-based watcher, run `HEALTH_URL=http://localhost:8000/api/v1/health python -m app.services.monitoring.watcher_runner`
+from `backend/` in another terminal with the virtual environment activated and Telegram
+credentials available via the root `.env` or environment. Do not run this alongside
+the Compose watcher for the same backend.
 
-### Backend and database in Compose
+## Testing
 
-From the repository root, start the API and database.
+### Backend
 
-```bash
-docker compose up --build -d
-docker compose ps
-docker compose logs backend
-```
-
-Compose connects to PostgreSQL through `db`, waits for its health check and applies Alembic migrations before starting the single API instance. Migration failure exits the container with an error. Ports bind to loopback. Set `BACKEND_PORT` or `POSTGRES_PORT` in `.env` to change the host ports. `docker compose down` stops and removes the containers while preserving the named database volume. `docker compose down -v` also deletes the named volume and its stored data.
-
-For the full application, Developer C can add a frontend service and configure its API base URL and allowed browser origin. Developer B can add an independent watcher service that polls `http://backend:8000/api/v1/health` within the Compose network. The PDF and AI adapters currently return 503 until Developer B supplies implementations. OpenAI and Telegram variables in `.env.example` are integration placeholders. See the [adapter contract](docs/AI_CONTRACT.md).
-
-### Frontend
-
-Requires Node.js 20 or newer. With the backend running on port 8000:
+Install development requirements as above. Use a dedicated PostgreSQL test database;
+the integration suite creates and deletes a randomly named disposable database.
 
 ```bash
-cd frontend
-npm install
-cp .env.example .env
-npm run dev
-```
-
-Open [http://localhost:5173](http://localhost:5173). To try the UI without a backend, run `npm run dev:mock` and sign in with `student@example.com` / `password123`. Frontend tests run with `npm test` and `npm run test:e2e`. See the [frontend README](frontend/README.md) and the [demo script](docs/DEMO.md).
-
-### Automated tests
-
-Run the dedicated PostgreSQL service from the repository root. Use a test-only password, preferably generated as hex so it can be used directly in a URL.
-
-```bash
+# From the repository root, with the virtual environment activated:
 export TEST_POSTGRES_PASSWORD=$(python -c 'import secrets; print(secrets.token_hex(24))')
 docker compose -f compose.test.yaml up -d --wait
 export TEST_DATABASE_URL="postgresql+psycopg://studypoint_test:${TEST_POSTGRES_PASSWORD}@127.0.0.1:55432/studypoint_test"
-cd backend
-python -m pytest -q
+(cd backend && python -m pytest -q)
+docker compose -f compose.test.yaml down
 ```
 
-The suite requires a dedicated PostgreSQL URL with a database name ending in `_test` and a role permitted to create disposable databases. It creates a randomly named database and removes that database when finished. Without `TEST_DATABASE_URL`, only infrastructure unit checks run. With it, the suite applies and rechecks migrations and verifies the backend workflow using mocked PDF, AI and monitoring dependencies. It incurs no external provider usage. Stop the test service from the repository root with `docker compose -f compose.test.yaml down`. Its storage is ephemeral.
+Without `TEST_DATABASE_URL`, database-dependent tests are skipped. Routine tests
+mock external AI and Telegram requests and do not require paid API access.
 
-More details are available in the [API](docs/API.md), [data model](docs/DATA_MODEL.md) and [handoff](docs/HANDOFF.md).
+### Frontend
+
+```bash
+cd frontend
+npm ci
+npm run lint
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+Playwright defaults to mock mode. See [frontend testing](frontend/README.md) for the
+optional real-backend suite (which may incur OpenAI charges).
+
+### Live monitoring check
+
+In an authorized local test deployment with Telegram configured, run
+`docker compose stop backend` while leaving the watcher running. Check
+`docker compose logs -f watcher` and the Telegram channel for an outage alert after
+three consecutive failed checks (30-second polling). Restore the backend with
+`docker compose start backend`, then check the health endpoint. Recovery resets
+the watcher state; it does not send a recovery notification.
+
+## Documentation
+
+- [Developer Contract](DEVELOPER_CONTRACT.md)
+- [REST API](docs/API.md)
+- [Database design](docs/DATA_MODEL.md)
+- [PDF, AI and monitoring integration](docs/AI_CONTRACT.md)
+- [Technical decisions](docs/DECISIONS.md)
+- [Development handoffs and release verification](docs/HANDOFF.md)
+- [Demo walkthrough](docs/DEMO.md)
+- [Frontend setup and testing](frontend/README.md)

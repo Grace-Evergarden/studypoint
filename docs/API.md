@@ -1,6 +1,6 @@
 # StudyPoint API
 
-This implementation baseline awaits review by Developers B and C. Swagger UI is at `/docs` and the OpenAPI document is at `/openapi.json`. Prefix the routes below with `/api/v1`. Request and response fields use snake_case. IDs are positive integers. Send `Authorization: Bearer <access_token>` on student routes. The proposed frontend policy stores the token in memory and prompts for sign-in after a reload or 401.
+This document describes the integrated MVP REST API. Swagger UI is at `/docs` and the OpenAPI document is at `/openapi.json`. Prefix the routes below with `/api/v1`. Request and response fields use snake_case. IDs are positive integers. Send `Authorization: Bearer <access_token>` on student routes. The frontend stores the token in memory and prompts for sign-in after a reload or 401.
 
 | Method and path | Access | Request | Success |
 | --- | --- | --- | --- |
