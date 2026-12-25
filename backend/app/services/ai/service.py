@@ -11,7 +11,9 @@ class AIGenerationError(Exception):
     """Raised when AI material generation fails."""
 
 
-def generate_study_materials(lecture_text: str) -> StudyMaterials:
+def generate_study_materials(
+    lecture_text: str, *, provider=None, model: str = MODEL
+) -> StudyMaterials:
     """
     Generate a summary, flashcards, and quiz questions
     from extracted lecture text.
@@ -21,8 +23,8 @@ def generate_study_materials(lecture_text: str) -> StudyMaterials:
         raise AIGenerationError("Lecture text cannot be empty.")
 
     try:
-        completion = client.chat.completions.parse(
-            model=MODEL,
+        completion = (provider or client).chat.completions.parse(
+            model=model,
             messages=[
                 {
                     "role": "system",

@@ -200,3 +200,21 @@ A PostgreSQL advisory lock per lecture guards provider work across processes. Ea
 - `VITE_API_BASE_URL` sets the backend URL (default `http://localhost:8000/api/v1`). `VITE_USE_MOCKS=true` or `npm run dev:mock` runs the UI on in-browser fixtures.
 - The JWT is kept in memory only, as proposed in `API.md`. A reload or a 401 response returns the student to the login page.
 - Tests: Vitest + Testing Library for components, Playwright for end-to-end tests (mock mode by default, optional real-backend suite).
+
+## Release implementation record — December 25, 2026
+
+The following records the observed integrated implementation, not new team approvals.
+Historical proposals above remain historical; the actual runtime target is Python
+3.12, PostgreSQL 17 and Node.js 24.15+ within the 24.x line for the frontend toolchain.
+
+- The backend, database and independent watcher run in Compose; the frontend runs
+  separately and talks to the API over REST.
+- PDF extraction uses pypdf; extracted text is persisted and original PDFs are not retained.
+- The integrated OpenAI adapter uses `gpt-4o-mini` by default, a configurable 60-second
+  overall generation budget and no automatic provider retries.
+- The watcher polls every 30 seconds with three consecutive failed checks required
+  for an outage alert; recovery resets its alert state. Event-based Telegram alerts
+  use the proposal thresholds and a five-minute cooldown.
+- The UI keeps JWTs in memory and uses server-calculated quiz scores.
+- The demonstrated `fix/integration` branch is the release candidate. The final PR
+  targets `main` after review. No API or schema change is introduced by release cleanup.

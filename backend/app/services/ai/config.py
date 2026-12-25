@@ -7,10 +7,4 @@ load_dotenv()
 
 API_KEY = os.getenv("OPENAI_API_KEY")
 
-if not API_KEY:
-    raise ValueError("OPENAI_API_KEY is missing from .env")
-
-client = OpenAI(
-    api_key=API_KEY,
-    timeout=60.0
-)
+client = OpenAI(api_key=API_KEY, timeout=60.0) if API_KEY else None

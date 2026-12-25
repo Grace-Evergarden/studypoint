@@ -41,5 +41,13 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+  watcher:
+    build: ./backend
+    command: ["python", "-m", "app.services.monitoring.watcher_runner"]
+    restart: unless-stopped
+    environment:
+      HEALTH_URL: ${HEALTH_URL:-http://backend:8000/api/v1/health}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
 volumes:
   postgres_data:

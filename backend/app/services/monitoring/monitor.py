@@ -28,7 +28,7 @@ class MonitoringService:
         event_type: str,
         success: bool = True,
         duration: float = 0.0,
-        account_id: int = None
+        account_id: int | str | None = None
     ):
         """Record a monitoring event."""
 

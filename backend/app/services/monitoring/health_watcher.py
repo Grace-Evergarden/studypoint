@@ -1,3 +1,4 @@
+import os
 
 import urllib.request
 import urllib.error
@@ -5,7 +6,7 @@ import urllib.error
 from app.services.monitoring.telegram_notifier import send_telegram_message
 
 
-HEALTH_URL = "http://localhost:8000/api/v1/health"
+HEALTH_URL = os.getenv("HEALTH_URL") or "http://localhost:8000/api/v1/health"
 FAILURE_THRESHOLD = 3
 
 

@@ -24,11 +24,11 @@ Other details:
 
 ## Getting started
 
-Requirements: Node.js 20 or newer.
+Requirements: Node.js 24.15 or later in the 24.x line.
 
 ```bash
 cd frontend
-npm install
+npm ci
 cp .env.example .env    # then edit if your backend is not on localhost:8000
 ```
 
@@ -95,7 +95,7 @@ npm run dev
 E2E_REAL_BACKEND=true E2E_BASE_URL=http://localhost:5173 npx playwright test real-backend --project=chromium
 ```
 
-Generation only succeeds once Developer B's AI adapter is installed (otherwise the backend answers `503 AI_SERVICE_UNAVAILABLE` and the UI shows a retry message).
+Generation uses the integrated OpenAI adapter and requires a valid backend `OPENAI_API_KEY`. Without it the backend answers `503 AI_SERVICE_UNAVAILABLE`; real-backend tests that generate study materials may incur API charges.
 
 ## Project structure
 
